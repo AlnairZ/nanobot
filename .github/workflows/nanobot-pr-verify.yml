@@ -72,6 +72,12 @@ jobs:
           if grep -Eq '^(nanobot/|tests/|webui/|tui/|packages/|scripts/|pyproject\.toml|hatch_build\.py)' "$RUNNER_TEMP/changed-files"; then
             echo 'build=true' >> "$GITHUB_OUTPUT"
           fi
+          if grep -q '^webui/' "$RUNNER_TEMP/changed-files"; then
+            echo 'webui=true' >> "$GITHUB_OUTPUT"
+          fi
+          if grep -q '^tui/' "$RUNNER_TEMP/changed-files"; then
+            echo 'tui=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
         if: steps.diff.outputs.build == 'true'
         with:
@@ -89,7 +95,20 @@ jobs:
         if: steps.diff.outputs.build == 'true'
         env:
           NANOBOT_SKIP_WEBUI_BUILD: '1'
-        run: uv run --extra dev pytest -n 4 --dist loadfile
+        run: uv run --all-extras pytest -n 4 --dist loadfile
+      - name: Run WebUI tests
+        if: steps.diff.outputs.webui == 'true'
+        working-directory: webui
+        run: |
+          bun install --frozen-lockfile
+          bun run typecheck
+          bun run test
+      - name: Run TUI tests
+        if: steps.diff.outputs.tui == 'true'
+        working-directory: tui
+        run: |
+          bun install --frozen-lockfile
+          bun test ./src
       - uses: actions/upload-artifact@v4
         if: steps.diff.outputs.build == 'true'
         with:
