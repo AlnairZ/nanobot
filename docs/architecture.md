@@ -4,6 +4,8 @@ This page maps nanobot's runtime behavior to source files. Use it when you are d
 
 For the product-level mental model, read [`concepts.md`](./concepts.md) first.
 
+Use the [module navigation index](../.agent/navigation.md) to find source owners and related tests.
+
 ## Core Flow
 
 ```mermaid
