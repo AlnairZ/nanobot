@@ -52,9 +52,12 @@ pre-agent-steps:
         ' > .git/nanobot-drafts.json
       draft_number=$(jq -r 'if length == 1 then .[0].number else empty end' .git/nanobot-drafts.json)
       if [[ -n "$draft_number" ]]; then
-        git fetch --no-tags origin "refs/pull/$draft_number/head:refs/nanobot/draft"
-        [[ "$(git rev-parse refs/nanobot/draft)" == "$(jq -r '.[0].sha' .git/nanobot-drafts.json)" ]]
-        git switch --detach refs/nanobot/draft
+        draft_branch=$(jq -r '.[0].branch' .git/nanobot-drafts.json)
+        git check-ref-format --branch "$draft_branch" > /dev/null
+        tracking_ref="refs/remotes/origin/$draft_branch"
+        git fetch --no-tags origin "refs/pull/$draft_number/head:$tracking_ref"
+        [[ "$(git rev-parse "$tracking_ref")" == "$(jq -r '.[0].sha' .git/nanobot-drafts.json)" ]]
+        git switch --create "$draft_branch" "$tracking_ref"
       fi
 safe-outputs:
   add-comment:
