@@ -129,7 +129,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ needs.locate.outputs.number }}
           HEAD_SHA: ${{ needs.locate.outputs.head_sha }}
+          BASE_SHA: ${{ needs.locate.outputs.base_sha }}
           CHECK_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           gh workflow run nanobot-pr-review.lock.yml --repo "$GITHUB_REPOSITORY" --ref custom/main \
-            -f "pr_number=$PR_NUMBER" -f "head_sha=$HEAD_SHA" -f "check_run=$CHECK_RUN"
+            -f "pr_number=$PR_NUMBER" -f "head_sha=$HEAD_SHA" -f "base_sha=$BASE_SHA" -f "check_run=$CHECK_RUN"
