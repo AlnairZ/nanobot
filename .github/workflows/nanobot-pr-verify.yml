@@ -7,9 +7,6 @@ on:
         description: Issue linked by the draft PR
         required: true
         type: number
-  pull_request:
-    branches: [custom/main]
-    types: [synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -17,10 +14,6 @@ permissions:
 
 jobs:
   locate:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-       contains(github.event.pull_request.labels.*.name, 'automation'))
     runs-on: ubuntu-latest
     outputs:
       number: ${{ steps.pr.outputs.number }}
@@ -32,18 +25,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           ISSUE_NUMBER: ${{ inputs.issue_number }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          if [[ -n "$PR_NUMBER" ]]; then
-            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq -c '[.]' > "$RUNNER_TEMP/prs.json"
-          else
-            [[ "$ISSUE_NUMBER" =~ ^[0-9]+$ ]]
-            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=custom%2Fmain&per_page=100" |
-              jq -sc --arg closing_line "Closes #$ISSUE_NUMBER" \
-                'add | map(select((.body // "") | gsub("\r\n"; "\n") | split("\n") | index($closing_line)))' \
-                > "$RUNNER_TEMP/prs.json"
-          fi
+          [[ "$ISSUE_NUMBER" =~ ^[0-9]+$ ]]
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=custom%2Fmain&per_page=100" |
+            jq -sc --arg closing_line "Closes #$ISSUE_NUMBER" \
+              'add | map(select((.body // "") | gsub("\r\n"; "\n") | split("\n") | index($closing_line)))' \
+              > "$RUNNER_TEMP/prs.json"
           jq -er --arg repo "$GITHUB_REPOSITORY" '
             map(select(.state == "open" and .base.ref == "custom/main" and
               .head.repo.full_name == $repo and
