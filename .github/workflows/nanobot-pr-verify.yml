@@ -40,8 +40,9 @@ jobs:
           else
             [[ "$ISSUE_NUMBER" =~ ^[0-9]+$ ]]
             gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=custom%2Fmain&per_page=100" |
-              jq -sc --arg marker "<!-- nanobot-issue:$ISSUE_NUMBER -->" \
-                'add | map(select((.body // "") | contains($marker)))' > "$RUNNER_TEMP/prs.json"
+              jq -sc --arg closing_line "Closes #$ISSUE_NUMBER" \
+                'add | map(select((.body // "") | gsub("\r\n"; "\n") | split("\n") | index($closing_line)))' \
+                > "$RUNNER_TEMP/prs.json"
           fi
           jq -er --arg repo "$GITHUB_REPOSITORY" '
             map(select(.state == "open" and .base.ref == "custom/main" and
